@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Room &amp; Lab Booking App</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18" />
+            <path d="M5 21V7l8-4v18" />
+            <path d="M19 21V11l-6-4" />
+            <path d="M9 9v.01" />
+            <path d="M9 12v.01" />
+            <path d="M9 15v.01" />
+            <path d="M9 18v.01" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Campus Room &amp; Lab Booking</h1>
+          <p class="brand-subtitle">MVP Prototype · Academic Facility Scheduling</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="user-pill" class="user-pill hidden" aria-live="polite">
+          <span id="user-role-badge" class="role-badge">Student</span>
+          <span id="user-name-label" class="user-name">User</span>
+        </div>
+        <button type="button" id="btn-auth-toggle" class="btn btn-primary btn-sm">
+          Sign In
+        </button>
+        <button type="button" id="btn-reset-demo" class="btn btn-ghost btn-sm" title="Restore initial sample data">
+          Reset Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-strip" aria-label="Primary navigation">
+    <div class="container nav-inner">
+      <button type="button" class="nav-tab is-active" data-tab="schedule" aria-selected="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+        <span>Rooms &amp; Schedule</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="book" aria-selected="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span>Request Booking</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="history" aria-selected="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <span>Booking History</span>
+      </button>
+
+      <button type="button" id="nav-tab-admin" class="nav-tab hidden" data-tab="admin" aria-selected="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+        <span>Admin Approvals</span>
+        <span id="pending-count-badge" class="count-badge hidden">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-content">
+    <div id="global-toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- VIEW 1: ROOMS & SCHEDULE -->
+    <section id="view-schedule" class="view-section" aria-labelledby="schedule-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="schedule-heading">Room &amp; Lab Availability</h2>
+          <p class="section-desc">
+            Select a date and time window to check real-time availability. Public schedule displays status and activity name only.
+          </p>
+        </div>
+        <div class="privacy-chip" title="Privacy protection active">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span>Borrower IDs &amp; emails hidden on public view</span>
+        </div>
+      </div>
+
+      <div class="card filter-card">
+        <form id="schedule-filter-form" class="filter-grid" novalidate>
+          <div class="field">
+            <label for="filter-date">Date</label>
+            <input type="date" id="filter-date" name="date" required />
+          </div>
+          <div class="field">
+            <label for="filter-start">Start Time</label>
+            <input type="time" id="filter-start" name="startTime" required />
+          </div>
+          <div class="field">
+            <label for="filter-end">End Time</label>
+            <input type="time" id="filter-end" name="endTime" required />
+          </div>
+          <div class="filter-summary">
+            <span class="filter-label">Checking Slot</span>
+            <strong id="filter-slot-summary">--</strong>
+          </div>
+        </form>
+        <p id="filter-error" class="inline-error hidden" role="alert"></p>
+      </div>
+
+      <div id="rooms-grid" class="rooms-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- VIEW 2: REQUEST BOOKING -->
+    <section id="view-book" class="view-section hidden" aria-labelledby="book-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="book-heading">New Booking Request</h2>
+          <p class="section-desc">
+            Submit a room or lab request. Overlapping times with approved bookings are automatically rejected.
+          </p>
+        </div>
+      </div>
+
+      <div id="book-auth-gate" class="card auth-gate hidden">
+        <h3>Sign in required to submit a booking</h3>
+        <p>Please sign in as a Student, Lecturer, or Admin to submit and track booking requests.</p>
+        <button type="button" id="btn-gate-signin" class="btn btn-primary">Open Sign In</button>
+      </div>
+
+      <div id="book-form-wrapper" class="two-col-layout">
+        <form id="booking-form" class="card form-card" novalidate>
+          <div class="form-section-title">Borrower Identity (Minimal Data)</div>
+          <p class="field-hint">Only your name, Student/Lecturer ID, and campus email are collected. Only Admin can view IDs and emails.</p>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="bk-name">Full Name</label>
+              <input type="text" id="bk-name" name="borrowerName" placeholder="e.g. Nadia Putri" required />
+            </div>
+            <div class="field">
+              <label for="bk-id">Student / Lecturer ID (NIM / NIDN)</label>
+              <input type="text" id="bk-id" name="borrowerId" placeholder="e.g. 2201450012" required />
+            </div>
+            <div class="field field-full">
+              <label for="bk-email">Campus Email</label>
+              <input type="email" id="bk-email" name="borrowerEmail" placeholder="e.g. nadia.putri@campus.edu" required />
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="form-section-title">Booking Schedule</div>
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="bk-room">Room / Lab</label>
+              <select id="bk-room" name="roomId" required></select>
+            </div>
+            <div class="field">
+              <label for="bk-date">Date</label>
+              <input type="date" id="bk-date" name="date" required />
+            </div>
+            <div class="field">
+              <label for="bk-start">Start Time</label>
+              <input type="time" id="bk-start" name="startTime" required />
+            </div>
+            <div class="field">
+              <label for="bk-end">End Time</label>
+              <input type="time" id="bk-end" name="endTime" required />
+            </div>
+            <div class="field field-full">
+              <label for="bk-purpose">Purpose / Activity Name</label>
+              <input type="text" id="bk-purpose" name="purpose" placeholder="e.g. Database Systems Practicum" maxlength="100" required />
+            </div>
+          </div>
+
+          <div id="booking-form-alert" class="alert hidden" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Submit Booking Request</button>
+          </div>
+        </form>
+
+        <aside class="card side-panel" aria-labelledby="slot-preview-heading">
+          <h3 id="slot-preview-heading">Selected Room Approved Schedule</h3>
+          <p class="field-hint">Approved bookings on the chosen room and date (public view):</p>
+          <div id="slot-preview-list" class="slot-preview-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 3: BOOKING HISTORY -->
+    <section id="view-history" class="view-section hidden" aria-labelledby="history-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="history-heading">Booking History</h2>
+          <p id="history-desc" class="section-desc">Track Pending, Approved, and Rejected requests.</p>
+        </div>
+        <div class="filter-pills" role="group" aria-label="Filter booking history by status">
+          <button type="button" class="pill-btn is-active" data-status-filter="All">All</button>
+          <button type="button" class="pill-btn" data-status-filter="Pending">Pending</button>
+          <button type="button" class="pill-btn" data-status-filter="Approved">Approved</button>
+          <button type="button" class="pill-btn" data-status-filter="Rejected">Rejected</button>
+        </div>
+      </div>
+
+      <div id="history-auth-gate" class="card auth-gate hidden">
+        <h3>Sign in to view your booking history</h3>
+        <p>Sign in as a Student, Lecturer, or Admin to inspect booking statuses.</p>
+        <button type="button" id="btn-history-signin" class="btn btn-primary">Open Sign In</button>
+      </div>
+
+      <div id="history-container" class="card table-card hidden">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr id="history-table-head"></tr>
+            </thead>
+            <tbody id="history-table-body"></tbody>
+          </table>
+        </div>
+        <p id="history-empty" class="empty-state hidden">No booking records match this filter.</p>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ADMIN APPROVALS -->
+    <section id="view-admin" class="view-section hidden" aria-labelledby="admin-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="admin-heading">Admin Approval Queue</h2>
+          <p class="section-desc">
+            Single-level facility approval. Student/Lecturer IDs and campus emails are visible to Admin only.
+          </p>
+        </div>
+      </div>
+
+      <div id="admin-alert" class="alert hidden" role="alert"></div>
+
+      <div id="admin-queue-list" class="admin-queue-list"></div>
+      <div id="admin-empty" class="card empty-state hidden">
+        All booking requests have been reviewed. No pending requests remaining.
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Campus Room &amp; Lab Booking App · MVP Prototype (Dummy Data Only)</span>
+      <span>Auth: Simulated SHA-256 Hash · Campus SSO planned for future release</span>
+    </div>
+  </footer>
+
+  <!-- SIMULATED LOGIN MODAL -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="auth-modal-title">Simulated Campus Login</h2>
+          <p class="field-hint">Passwords are verified against SHA-256 hashes. Campus SSO is planned for a future release.</p>
+        </div>
+        <button type="button" id="btn-close-auth" class="icon-btn" aria-label="Close login dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="login-form" class="login-form" novalidate>
+        <div class="field">
+          <label for="login-email">Campus Email</label>
+          <input type="email" id="login-email" name="email" placeholder="e.g. nadia.putri@campus.edu" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" name="password" placeholder="Enter password" required />
+        </div>
+        <p id="login-error" class="inline-error hidden" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <div class="demo-accounts">
+        <p class="demo-title">Quick Demo Accounts</p>
+        <div class="demo-buttons">
+          <button type="button" class="demo-account-btn" data-demo-email="nadia.putri@campus.edu" data-demo-pass="student123">
+            <strong>Student</strong>
+            <span>Nadia Putri · 2201450012</span>
+          </button>
+          <button type="button" class="demo-account-btn" data-demo-email="dr.ahmad@campus.edu" data-demo-pass="lecturer123">
+            <strong>Lecturer</strong>
+            <span>Dr. Ahmad Wijaya · 0014088502</span>
+          </button>
+          <button type="button" class="demo-account-btn" data-demo-email="admin.facilities@campus.edu" data-demo-pass="admin123">
+            <strong>Admin</strong>
+            <span>Budi Santoso · ADM-001</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="bookingLogic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
